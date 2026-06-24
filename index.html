@@ -1,0 +1,797 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  BarChart3, 
+  Users, 
+  Layers, 
+  UserCheck, 
+  Calendar, 
+  Search, 
+  RefreshCw, 
+  FilterX, 
+  ChevronLeft, 
+  ChevronRight,
+  Info,
+  Building2,
+  User,
+  CheckCircle2,
+  CalendarDays,
+  PieChart,
+  Grid
+} from 'lucide-react';
+
+// Data bawaan dari file CSV rekapitulasi kunjungan pengaduan SMAN 1 Bandung
+const DEFAULT_DATA = [
+  { no: 1, tanggal: "2026-06-02", nama: "Irma", asal: "SMPN 2", kategori: "Informasi Jalur Rapor", informasi: "Jalur Rapor", petugas: "Sukadi", tindakLanjut: "diarahkan sesuai Juklak" },
+  { no: 2, tanggal: "2026-06-03", nama: "Prof. Arif S.", asal: "ITB", kategori: "Permasalahan Web SPMB", informasi: "Jalur Rapor tidak bisa diakses dari Luar Bandung", petugas: "Sukadi", tindakLanjut: "dicoba secara berkala" },
+  { no: 3, tanggal: "2026-06-03", nama: "Imas", asal: "RW 02", kategori: "Informasi Jalur Mutasi", informasi: "KK Belum 1 Tahun tapi masih 1 Kelurahan", petugas: "Sukadi", tindakLanjut: "disarankan membuat Surat Domisili" },
+  { no: 4, tanggal: "2026-06-03", nama: "Deddy Rinaldy", asal: "SMPN 7", kategori: "Informasi Jalur Rapor", informasi: "Jalur Rapor", petugas: "Aam", tindakLanjut: "diarahkan sesuai Juklak" },
+  { no: 5, tanggal: "2026-06-05", nama: "Leony S", asal: "SMPN 1", kategori: "Skor Web SPMB", informasi: "Nilai TKA belum terhitung", petugas: "Sukadi", tindakLanjut: "dicek secara berkala" },
+  { no: 6, tanggal: "2026-06-05", nama: "Selvia M", asal: "MTs Assalam", kategori: "Proses Verifikasi", informasi: "Status belum Verifikasi", petugas: "Sukadi", tindakLanjut: "dicek secara berkala" },
+  { no: 7, tanggal: "2026-06-05", nama: "Selvia", asal: "SMPN 12", kategori: "Informasi Jalur CIBI", informasi: "CIBI", petugas: "Sukadi", tindakLanjut: "diarahkan sesuai Juklak" },
+  { no: 8, tanggal: "2026-06-05", nama: "Sri", asal: "SMPN 3", kategori: "Informasi Jalur Rapor", informasi: "Jalur Rapor", petugas: "Sukadi", tindakLanjut: "diarahkan sesuai Juklak" },
+  { no: 9, tanggal: "2026-06-06", nama: "Hendi", asal: "SMPN 9", kategori: "Reset Akun", informasi: "Lupa password akun pendaftaran", petugas: "Aam", tindakLanjut: "Reset akun berhasil dilakukan" },
+  { no: 10, tanggal: "2026-06-06", nama: "Nina", asal: "SMPN 15", kategori: "Pindah Jalur", informasi: "Pindah dari Prestasi ke Rapor", petugas: "Sukadi", tindakLanjut: "Diproses melalui admin sistem" },
+  { no: 11, tanggal: "2026-06-07", nama: "Yusuf", asal: "SMPN 4", kategori: "Informasi Jalur Afirmasi", informasi: "Syarat KIP/DTKS", petugas: "Aam", tindakLanjut: "Diarahkan melengkapi berkas" },
+  { no: 12, tanggal: "2026-06-07", nama: "Maria", asal: "SMP Pasundan", kategori: "Skor Web SPMB", informasi: "Perbedaan skor zonasi", petugas: "Sukadi", tindakLanjut: "Penjelasan cara perhitungan jarak" },
+  { no: 13, tanggal: "2026-06-08", nama: "Ridwan", asal: "SMPN 8", kategori: "Permasalahan Web SPMB", informasi: "Server error saat upload dokumen", petugas: "Aam", tindakLanjut: "Dibantu upload berkas" },
+  { no: 14, tanggal: "2026-06-08", nama: "Kartika", asal: "SMPN 11", kategori: "Informasi Jalur Prestasi", informasi: "Sertifikat kejuaraan non-akademik", petugas: "Sukadi", tindakLanjut: "Verifikasi sertifikat" },
+  { no: 15, tanggal: "2026-06-08", nama: "Ahmad", asal: "SMPN 20", kategori: "Skor Web SPMB", informasi: "Perhitungan Skor Akhir", petugas: "Sukadi", tindakLanjut: "dicek secara berkala" },
+  { no: 16, tanggal: "2026-06-08", nama: "Salma T I", asal: "SMPN 2", kategori: "Informasi Pendaftaran", informasi: "Informasi Semua Jalur", petugas: "Sukadi", tindakLanjut: "dicek secara berkala" },
+  { no: 17, tanggal: "2026-06-09", nama: "M. Baihaqi K", asal: "SMPN 1", kategori: "Reset Akun", informasi: "Reset Akun Jalur Rapor", petugas: "Aam", tindakLanjut: "Disampaikan ke Helpdesk Dinas" },
+  { no: 18, tanggal: "2026-06-09", nama: "Rezka", asal: "SMPN 1 Limbangan", kategori: "Pindah Jalur", informasi: "Pindah Jalur Rapor", petugas: "Aam", tindakLanjut: "Disampaikan ke Helpdesk Dinas" },
+  { no: 19, tanggal: "2026-06-09", nama: "Regia P G", asal: "SMPN 5", kategori: "Pindah Jalur", informasi: "Pindah Jalur Domisili", petugas: "Aam", tindakLanjut: "Disampaikan ke Helpdesk Dinas" },
+  { no: 20, tanggal: "2026-06-09", nama: "Lorca H", asal: "SMPN 7", kategori: "Reset Akun", informasi: "Reset Akun Salah Jalur", petugas: "Sukadi", tindakLanjut: "Disampaikan ke Helpdesk Dinas" },
+  { no: 21, tanggal: "2026-06-11", nama: "Atar Q", asal: "SMPN 7", kategori: "Skor Web SPMB", informasi: "Jarak Domisili", petugas: "Aam", tindakLanjut: "dicek secara berkala" },
+  { no: 22, tanggal: "2026-06-11", nama: "M. Alif", asal: "SMP Darul Fikri", kategori: "Reset Akun", informasi: "Reset Akun", petugas: "Aam", tindakLanjut: "Disampaikan ke Helpdesk Dinas" },
+  { no: 23, tanggal: "2026-06-11", nama: "Fabian", asal: "SMPN 5", kategori: "Reset Akun", informasi: "Reset Akun", petugas: "Sukadi", tindakLanjut: "Disampaikan ke Helpdesk Dinas" }
+];
+
+// Palet warna yang diperluas & kontras tinggi agar 11+ kategori tidak bertumpuk atau menggunakan warna sama
+const COLORS = [
+  '#2563EB', // Royal Blue
+  '#10B981', // Emerald Green
+  '#F59E0B', // Amber Yellow
+  '#EF4444', // Coral Red
+  '#8B5CF6', // Purple Accent
+  '#EC4899', // Hot Pink
+  '#06B6D4', // Turquoise/Cyan
+  '#F97316', // Deep Orange
+  '#14B8A6', // Mint Teal
+  '#6366F1', // Indigo Purple
+  '#0F172A', // Slate Gray Dark
+  '#84CC16', // Lime Green
+  '#A855F7', // Bright Violet
+  '#D946EF', // Fuchsia
+  '#0284C7', // Sky Blue
+  '#E11D48', // Crimson Rose
+  '#475569', // Muted Slate
+  '#1E3A8A', // Navy Blue
+  '#15803D', // Forest Green
+  '#B45309'  // Brown-Gold
+];
+
+export default function App() {
+  const [data] = useState(DEFAULT_DATA);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [selectedPetugas, setSelectedPetugas] = useState('');
+  const [hoveredIndex, setHoveredIndex] = useState(null);
+  const [chartMode, setChartMode] = useState('donut'); // 'donut' atau 'bar' untuk memudahkan keterbacaan semua kategori
+  
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
+  // Reset filter ke kondisi semula
+  const handleClearFilters = () => {
+    setSelectedCategory(null);
+    setSearchQuery('');
+    setStartDate('');
+    setEndDate('');
+    setSelectedPetugas('');
+    setCurrentPage(1);
+  };
+
+  // Daftar unik Petugas
+  const officersList = useMemo(() => {
+    const list = [...new Set(data.map(item => item.petugas))];
+    return list.filter(Boolean);
+  }, [data]);
+
+  // Penyaringan Data Utama
+  const filteredData = useMemo(() => {
+    return data.filter(item => {
+      if (startDate && item.tanggal < startDate) return false;
+      if (endDate && item.tanggal > endDate) return false;
+      if (selectedCategory && item.kategori !== selectedCategory) return false;
+      if (selectedPetugas && item.petugas !== selectedPetugas) return false;
+
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        return (
+          item.nama?.toLowerCase().includes(query) ||
+          item.asal?.toLowerCase().includes(query) ||
+          item.informasi?.toLowerCase().includes(query) ||
+          item.kategori?.toLowerCase().includes(query) ||
+          item.tindakLanjut?.toLowerCase().includes(query)
+        );
+      }
+      return true;
+    });
+  }, [data, startDate, endDate, selectedCategory, selectedPetugas, searchQuery]);
+
+  // Kalkulasi data untuk diagram bulat berdasarkan kategori (menghormati filter non-kategori)
+  const chartData = useMemo(() => {
+    const dataForChart = data.filter(item => {
+      if (startDate && item.tanggal < startDate) return false;
+      if (endDate && item.tanggal > endDate) return false;
+      if (selectedPetugas && item.petugas !== selectedPetugas) return false;
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        return (
+          item.nama?.toLowerCase().includes(query) ||
+          item.asal?.toLowerCase().includes(query) ||
+          item.informasi?.toLowerCase().includes(query)
+        );
+      }
+      return true;
+    });
+
+    const counts = {};
+    dataForChart.forEach(item => {
+      if (item.kategori) {
+        counts[item.kategori] = (counts[item.kategori] || 0) + 1;
+      }
+    });
+
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+
+    return Object.entries(counts).map(([name, value], idx) => ({
+      name,
+      value,
+      percentage: total > 0 ? ((value / total) * 100).toFixed(1) : 0,
+      color: COLORS[idx % COLORS.length]
+    })).sort((a, b) => b.value - a.value);
+  }, [data, startDate, endDate, selectedPetugas, searchQuery]);
+
+  // Jumlah Kunjungan
+  const totalVisits = filteredData.length;
+
+  // Petugas Paling Aktif
+  const mostActiveOfficer = useMemo(() => {
+    const counts = {};
+    filteredData.forEach(item => {
+      if (item.petugas) counts[item.petugas] = (counts[item.petugas] || 0) + 1;
+    });
+    let max = 0;
+    let name = '-';
+    Object.entries(counts).forEach(([k, v]) => {
+      if (v > max) {
+        name = k;
+      }
+    });
+    return { name, count: max };
+  }, [filteredData]);
+
+  // Kategori Tertinggi
+  const topCategory = useMemo(() => {
+    const counts = {};
+    filteredData.forEach(item => {
+      if (item.kategori) counts[item.kategori] = (counts[item.kategori] || 0) + 1;
+    });
+    let max = 0;
+    let name = '-';
+    Object.entries(counts).forEach(([k, v]) => {
+      if (v > max) {
+        name = k;
+      }
+    });
+    return { name, count: max };
+  }, [filteredData]);
+
+  // Penghitungan Segmen Lingkaran Donut SVG
+  const donutSegments = useMemo(() => {
+    let accumulatedPercent = 0;
+    const r = 55; // radius dalam koordinat lingkaran
+    const circ = 2 * Math.PI * r; // keliling lingkaran ~345.57
+    
+    return chartData.map((item) => {
+      const percent = parseFloat(item.percentage);
+      const strokeLength = (percent / 100) * circ;
+      const strokeOffset = circ - strokeLength;
+      const rotationAngle = (accumulatedPercent / 100) * 360 - 90; // Mulai dari atas jam 12
+      accumulatedPercent += percent;
+
+      return {
+        ...item,
+        r,
+        circ,
+        strokeLength,
+        strokeOffset,
+        rotationAngle
+      };
+    });
+  }, [chartData]);
+
+  // Logika Halaman (Pagination)
+  const paginatedData = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredData.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredData, currentPage]);
+
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage) || 1;
+
+  const handlePageChange = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col antialiased selection:bg-blue-100 selection:text-blue-800">
+      {/* SMAN 1 Bandung Header */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            {/* Logo Akses SMAN 1 Bandung */}
+            <div className="p-2.5 bg-blue-700 text-white rounded-xl shadow-md shadow-blue-200 flex items-center justify-center font-black tracking-tighter text-sm">
+              S1B
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] uppercase tracking-wider font-extrabold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full border border-blue-100">
+                  PPID SMAN 1 Bandung
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+                Rekapitulasi Kunjungan Pengaduan
+              </h1>
+            </div>
+          </div>
+
+          {/* Reset Filter Button in Header */}
+          <div className="flex items-center gap-2 w-full md:w-auto justify-end">
+            <button
+              onClick={handleClearFilters}
+              title="Reset seluruh filter pencarian"
+              className="flex items-center gap-2 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg px-3.5 py-2 hover:bg-slate-50 transition-colors cursor-pointer shadow-xs"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+              <span>Reset Pencarian</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        
+        {/* Search & Filter Bar */}
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div className="flex flex-col lg:flex-row gap-3">
+            {/* Live Search */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3.5 top-3 w-4.5 h-4.5 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Cari berdasarkan nama pengunjung, asal SMP/instansi, kendala, atau solusi..."
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                className="w-full pl-11 pr-4 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition-all bg-slate-50 font-medium"
+              />
+            </div>
+
+            {/* Quick Filters */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Date Start */}
+              <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span className="text-[10px] font-bold text-slate-500">Dari:</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
+                  className="bg-transparent border-none text-xs focus:outline-none font-bold text-slate-700"
+                />
+              </div>
+
+              {/* Date End */}
+              <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span className="text-[10px] font-bold text-slate-500">Sampai:</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
+                  className="bg-transparent border-none text-xs focus:outline-none font-bold text-slate-700"
+                />
+              </div>
+
+              {/* Petugas Dropdown */}
+              <select
+                value={selectedPetugas}
+                onChange={(e) => { setSelectedPetugas(e.target.value); setCurrentPage(1); }}
+                className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="">Semua Petugas</option>
+                {officersList.map(name => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+
+              {/* Clear Filter Button */}
+              {(selectedCategory || searchQuery || startDate || endDate || selectedPetugas) && (
+                <button
+                  onClick={handleClearFilters}
+                  className="flex items-center gap-1.5 text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg hover:bg-red-100 transition-colors"
+                >
+                  <FilterX className="w-3.5 h-3.5" />
+                  <span>Bersihkan Filter</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Active Filter Badges */}
+          {selectedCategory && (
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <span className="text-xs font-semibold text-slate-500">Penyaringan Aktif:</span>
+              <span className="inline-flex items-center gap-1 text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full border border-blue-100">
+                Kategori: {selectedCategory}
+                <button 
+                  onClick={() => setSelectedCategory(null)} 
+                  className="hover:bg-blue-200 rounded-full p-0.5 ml-1 font-bold text-blue-900"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* KPI Stats Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Card 1 */}
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
+            <div className="p-3 bg-blue-50 text-blue-700 rounded-lg">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 tracking-wider uppercase">Total Kunjungan</p>
+              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{totalVisits}</h3>
+              <p className="text-[10px] text-slate-400">Kasus Pengaduan Terfilter</p>
+            </div>
+          </div>
+
+          {/* Card 2 */}
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
+            <div className="p-3 bg-emerald-50 text-emerald-700 rounded-lg">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 tracking-wider uppercase">Kategori Masalah</p>
+              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{chartData.length}</h3>
+              <p className="text-[10px] text-slate-400">Kelompok Masalah PPID</p>
+            </div>
+          </div>
+
+          {/* Card 3 */}
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
+            <div className="p-3 bg-amber-50 text-amber-700 rounded-lg">
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 tracking-wider uppercase">Petugas Teraktif</p>
+              <h3 className="text-lg font-bold text-slate-900 mt-0.5 truncate max-w-[140px]" title={mostActiveOfficer.name}>
+                {mostActiveOfficer.name}
+              </h3>
+              <p className="text-[10px] text-slate-500">{mostActiveOfficer.count} Pengaduan Ditangani</p>
+            </div>
+          </div>
+
+          {/* Card 4 */}
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
+            <div className="p-3 bg-purple-50 text-purple-700 rounded-lg">
+              <CalendarDays className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 tracking-wider uppercase">Tanggal Terakhir</p>
+              <h3 className="text-sm font-bold text-slate-900 mt-1">
+                {data.length > 0 ? `${data[0].tanggal}` : '-'}
+              </h3>
+              <p className="text-[10px] text-slate-500">s/d {data.length > 0 ? data[data.length - 1].tanggal : '-'}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Donut Chart & Kebutuhan Informasi Panel */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          {/* Left Block: Diagram Bulat (Donut Chart) */}
+          <div className="lg:col-span-7 bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">Proporsi Kunjungan Pengaduan</h2>
+                  <p className="text-xs text-slate-500">Persentase pengaduan per kategori keluhan di SMAN 1 Bandung.</p>
+                </div>
+                
+                {/* Mode Switcher for Perfect Visualization Clarity */}
+                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                  <button 
+                    onClick={() => setChartMode('donut')}
+                    className={`p-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${chartMode === 'donut' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                    title="Tampilan Diagram Donut"
+                  >
+                    <PieChart className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Donut</span>
+                  </button>
+                  <button 
+                    onClick={() => setChartMode('bar')}
+                    className={`p-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${chartMode === 'bar' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                    title="Tampilan Diagram Batang Lengkap"
+                  >
+                    <Grid className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Daftar Batang</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {chartData.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                <BarChart3 className="w-12 h-12 stroke-1 mb-2 text-slate-300" />
+                <p className="text-xs font-bold">Tidak ada data visualisasi untuk filter saat ini</p>
+              </div>
+            ) : (
+              <div className="mt-4">
+                {chartMode === 'donut' ? (
+                  /* 1. VISUALISASI DONUT */
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    {/* SVG Donut */}
+                    <div className="md:col-span-5 flex justify-center relative">
+                      <svg width="190" height="190" viewBox="0 0 160 160" className="transform -rotate-90">
+                        <circle 
+                          cx="80" 
+                          cy="80" 
+                          r="55" 
+                          fill="transparent" 
+                          stroke="#F8FAFC" 
+                          strokeWidth="18" 
+                        />
+                        {donutSegments.map((seg, idx) => (
+                          <circle
+                            key={idx}
+                            cx="80"
+                            cy="80"
+                            r={seg.r}
+                            fill="transparent"
+                            stroke={seg.color}
+                            strokeWidth={hoveredIndex === idx ? "23" : "18"}
+                            strokeDasharray={seg.circ}
+                            strokeDashoffset={seg.strokeOffset}
+                            transform={`rotate(${seg.rotationAngle} 80 80)`}
+                            className="transition-all duration-300 cursor-pointer origin-center"
+                            style={{ transformOrigin: '80px 80px' }}
+                            onMouseEnter={() => setHoveredIndex(idx)}
+                            onMouseLeave={() => setHoveredIndex(null)}
+                            onClick={() => {
+                              setSelectedCategory(selectedCategory === seg.name ? null : seg.name);
+                              setCurrentPage(1);
+                            }}
+                          />
+                        ))}
+                      </svg>
+                      
+                      {/* Central Text */}
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <span className="text-2xl font-black text-slate-800">{totalVisits}</span>
+                        <span className="text-[9px] font-extrabold text-slate-400 tracking-wider uppercase">Laporan</span>
+                      </div>
+                    </div>
+
+                    {/* Legend List - Menampilkan Seluruh Kategori */}
+                    <div className="md:col-span-7 space-y-2 max-h-[250px] overflow-y-auto pr-2 custom-scrollbar">
+                      {chartData.map((item, idx) => (
+                        <button
+                          key={idx}
+                          onMouseEnter={() => setHoveredIndex(idx)}
+                          onMouseLeave={() => setHoveredIndex(null)}
+                          onClick={() => {
+                            setSelectedCategory(selectedCategory === item.name ? null : item.name);
+                            setCurrentPage(1);
+                          }}
+                          className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition-all ${
+                            selectedCategory === item.name 
+                              ? 'bg-blue-50 border border-blue-200 shadow-2xs' 
+                              : hoveredIndex === idx 
+                              ? 'bg-slate-50 border border-slate-100' 
+                              : 'border border-transparent'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 truncate">
+                            <span 
+                              className="w-3.5 h-3.5 rounded-md flex-shrink-0 border border-black/5" 
+                              style={{ backgroundColor: item.color }}
+                            />
+                            <span className="text-xs font-bold text-slate-700 truncate" title={item.name}>
+                              {item.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs flex-shrink-0">
+                            <span className="font-extrabold text-slate-900">{item.value}</span>
+                            <span className="text-slate-500 text-[10px] font-bold bg-slate-100 px-1.5 py-0.5 rounded">
+                              {item.percentage}%
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  /* 2. VISUALISASI BAR LIST (Agar terlihat sangat jelas semua kategori, bahkan yang bernilai kecil) */
+                  <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                    {chartData.map((item, idx) => (
+                      <div 
+                        key={idx}
+                        onClick={() => {
+                          setSelectedCategory(selectedCategory === item.name ? null : item.name);
+                          setCurrentPage(1);
+                        }}
+                        className={`p-2.5 rounded-lg border transition-all cursor-pointer ${
+                          selectedCategory === item.name 
+                            ? 'bg-blue-50 border-blue-200' 
+                            : 'bg-white hover:bg-slate-50 border-slate-200'
+                        }`}
+                      >
+                        <div className="flex justify-between text-xs font-bold text-slate-800 mb-1.5">
+                          <span className="truncate pr-4">{item.name}</span>
+                          <span className="flex-shrink-0 text-slate-500 font-extrabold">
+                            {item.value} Laporan ({item.percentage}%)
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                          <div 
+                            className="h-full rounded-full transition-all duration-500" 
+                            style={{ 
+                              width: `${item.percentage}%`,
+                              backgroundColor: item.color 
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span className="flex items-center gap-1">
+                <Info className="w-3.5 h-3.5 text-blue-500" />
+                * Klik segmen diagram/bar untuk memfilter laporan
+              </span>
+              {selectedCategory && (
+                <button 
+                  onClick={() => setSelectedCategory(null)}
+                  className="font-bold text-blue-700 hover:underline"
+                >
+                  Tampilkan Semua Kategori
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Right Block: Dynamic Information & Tindak Lanjut Card */}
+          <div className="lg:col-span-5 bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <h2 className="text-lg font-black text-slate-900 mb-0.5">Informasi & Penanganan</h2>
+              <p className="text-xs text-slate-500 mb-4">Kasus riil dan tindakan langsung oleh SMAN 1 Bandung.</p>
+              
+              <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                {selectedCategory ? (
+                  <>
+                    <div className="p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                      <p className="text-[10px] font-black text-blue-500 uppercase tracking-wider">Kategori Masalah Aktif</p>
+                      <p className="text-sm font-extrabold text-blue-800 mt-1">{selectedCategory}</p>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <p className="text-[11px] font-bold text-slate-500 uppercase">Aspirasi & Kebutuhan Pengunjung:</p>
+                      {filteredData.slice(0, 5).map((item, idx) => (
+                        <div key={idx} className="p-3 bg-slate-50 rounded-lg border border-l-4 border-l-blue-600 border-slate-200">
+                          <div className="flex justify-between items-start">
+                            <span className="text-[10px] font-extrabold text-slate-500">{item.nama} ({item.asal})</span>
+                            <span className="text-[9px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-bold">{item.tanggal}</span>
+                          </div>
+                          <p className="text-xs text-slate-800 mt-1.5 font-medium italic">"{item.informasi}"</p>
+                          
+                          <div className="mt-2.5 pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <span className="text-[10px] font-bold text-slate-400">Tindak Lanjut Petugas:</span>
+                            <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded">
+                              {item.tindakLanjut}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                      {filteredData.length > 5 && (
+                        <p className="text-[11px] text-center text-slate-400 italic font-medium">Dan {filteredData.length - 5} berkas laporan sejenis lainnya...</p>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-blue-50/50 border border-blue-100 rounded-lg text-center">
+                      <p className="text-xs font-semibold text-blue-800">
+                        Pilih kategori di diagram donat atau legend di sebelah kiri untuk menelusuri rangkuman masalah & solusi spesifik secara detail.
+                      </p>
+                    </div>
+
+                    {/* Quick general facts */}
+                    <div className="space-y-2.5">
+                      <p className="text-[10px] font-black text-slate-400 tracking-wider uppercase">Masalah Terbanyak:</p>
+                      <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-700 truncate max-w-[200px]" title={topCategory.name}>
+                          {topCategory.name}
+                        </span>
+                        <span className="text-xs bg-blue-600 text-white font-extrabold px-2.5 py-0.5 rounded-full shadow-xs">
+                          {topCategory.count} Pengaduan
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <p className="text-[10px] font-black text-slate-400 tracking-wider uppercase">Distribusi Asal Sekolah/Sektor:</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {Object.entries(
+                          data.reduce((acc, curr) => {
+                            acc[curr.asal] = (acc[curr.asal] || 0) + 1;
+                            return acc;
+                          }, {})
+                        )
+                        .sort((a,b) => b[1] - a[1])
+                        .slice(0, 4)
+                        .map(([sekolah, jumlah], i) => (
+                          <div key={i} className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col justify-between">
+                            <span className="text-[10px] font-bold text-slate-500 truncate" title={sekolah}>{sekolah}</span>
+                            <span className="text-xs font-extrabold text-slate-800 mt-1">{jumlah} Pengunjung</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3 mt-4 text-[10px] text-slate-400 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+              <span>Seluruh laporan direkap langsung dari PPID SMAN 1 Bandung.</span>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Detailed Data Table Section */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">Arsip Pengaduan Pelayanan</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Daftar lengkap pengunjung, kategori keluhan, serta penanggung jawab pelayanan.</p>
+            </div>
+            <div className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+              Menampilkan {filteredData.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredData.length)} dari {filteredData.length} Pengaduan
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 text-xs">
+                  <th className="py-3.5 px-4 text-center w-12">No</th>
+                  <th className="py-3.5 px-4 w-28">Tanggal</th>
+                  <th className="py-3.5 px-4 w-44">Nama Pengunjung</th>
+                  <th className="py-3.5 px-4 w-36">Asal</th>
+                  <th className="py-3.5 px-4 w-48">Kategori</th>
+                  <th className="py-3.5 px-4">Informasi yang dibutuhkan</th>
+                  <th className="py-3.5 px-4 w-32">Petugas</th>
+                  <th className="py-3.5 px-4 w-48">Tindak Lanjut</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {paginatedData.length === 0 ? (
+                  <tr>
+                    <td colSpan="8" className="text-center py-12 text-slate-400 italic font-medium">
+                      Tidak ada arsip pengaduan yang cocok dengan kata kunci atau filter terpilih.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedData.map((row, index) => (
+                    <tr key={index} className="hover:bg-slate-50/50 transition-all">
+                      <td className="py-3.5 px-4 text-center text-slate-400 font-bold text-xs">
+                        {(currentPage - 1) * itemsPerPage + index + 1}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs font-bold text-slate-600 whitespace-nowrap">
+                        <span className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          {row.tanggal}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-extrabold text-slate-900 whitespace-nowrap">
+                        <span className="flex items-center gap-1.5">
+                          <User className="w-3.5 h-3.5 text-blue-600" />
+                          {row.nama}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slate-600 font-bold">
+                        <span className="flex items-center gap-1.5">
+                          <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                          {row.asal}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-block text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded border border-blue-100 max-w-[170px] truncate" title={row.kategori}>
+                          {row.kategori}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slate-700 font-semibold leading-relaxed max-w-xs truncate" title={row.informasi}>
+                        {row.informasi}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs font-extrabold text-slate-600">
+                        {row.petugas}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-block text-[11px] font-bold bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded border border-emerald-100 max-w-[170px] truncate" title={row.tindakLanjut}>
+                          {row.tindakLanjut}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination Footer */}
+          <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3 mb-4">
+            <span className="text-xs text-slate-500 font-medium">
+              Halaman <strong>{currentPage}</strong> dari total <strong>{totalPages}</strong> halaman
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              {Array.from({ length: totalPages }, (_, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handlePageChange(idx + 1)}
+                  className={`w-8 h-8 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+                    currentPage === idx + 1
+                      ? 'bg-blue-700 text-white shadow-xs'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              ))}
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  );
+}
